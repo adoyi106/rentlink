@@ -42,7 +42,8 @@ try{
     this.logger.log(`Email sent to ${to}`)
 
 }catch (error){
- this.logger.log(`Message failed to send to ${to}: ${error.message}`)
+ const message = error instanceof Error ? error.message : String(error);
+ this.logger.log(`Message failed to send to ${to}: ${message}`)
  throw error;
 }
     };
@@ -67,8 +68,26 @@ try{
 
             this.logger.log(`Email sent to ${to}`)
         }catch(error){
-             this.logger.log(`Message failed to send to ${to}: ${error.message}`)
+             const message = error instanceof Error ? error.message : String(error);
+             this.logger.log(`Message failed to send to ${to}: ${message}`)
  throw error;
+        }
+    }
+
+    /** Generic send for callers (e.g. NotificationService) that don't have a dedicated templated method. */
+    async sendGenericMail(to: string, subject: string, html: string){
+        try{
+            await this.transporter.sendMail({
+                from: config.mail.from,
+                to,
+                subject,
+                html,
+            })
+
+            this.logger.log(`Email sent to ${to}`)
+        }catch(error){
+            this.logger.log(`Message failed to send to ${to}: ${error instanceof Error ? error.message : String(error)}`)
+            throw error;
         }
     }
 }

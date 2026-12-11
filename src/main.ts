@@ -1,9 +1,11 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { useContainer } from 'class-validator';
 import { configureSwagger } from './libs';
 import helmet from 'helmet';
 import configuration from './libs/configuration';
+import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 
 
 const config = configuration();
@@ -12,9 +14,9 @@ async function bootstrap() {
   useContainer(app.select(AppModule), { fallbackOnErrors: true});
 
   app.setGlobalPrefix('api/v1');
-  
+
   app.enableCors({
-    origin: '*',
+    origin: config.corsOrigin,
     methods: 'POST, GET, OPTIONS, DELETE, PATCH',
     credentials: true,
     allowedHeaders:
@@ -22,12 +24,14 @@ async function bootstrap() {
   });
 
 app.use(helmet());
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalInterceptors(new LoggingInterceptor());
   configureSwagger(app);
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0', ()=>{
      console.warn(`
     -----------------------------------------------------------
-    lms-onboarding Application Started!
+    rentlink Application Started!
     API Docs: http://localhost:${config.port ?? 3000}/documentation
     -----------------------------------------------------------
   `);

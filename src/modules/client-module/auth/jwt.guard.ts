@@ -1,17 +1,15 @@
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { JwtService } from "@nestjs/jwt";
 import configuration from "src/libs/configuration";
 import { IS_PUBLIC_KEY } from "src/shared/decorators/public.decorator";
 import { AppError } from "src/shared/errors/app-erro";
 import { ErrorCode } from "src/shared/errors/erros-codes";
+import { TokenVendor } from "./token/token-vendor";
 
 const config = configuration()
 @Injectable()
 export class JwtGuard implements CanActivate{
-    constructor(private jwtService: JwtService,
-        private reflector: Reflector
-    ){}
+    constructor(private reflector: Reflector){}
 
     canActivate(context: ExecutionContext): boolean {
         const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -29,16 +27,13 @@ export class JwtGuard implements CanActivate{
 
     const token = authHeader.split(' ')[1];
 
-    try {
-      
-      const payload = this.jwtService.verify(token, { secret: config.jwt.secret });
-
-     
-      request.user = payload;
-
-      return true;
-    } catch (err) {
+    const payload = TokenVendor.readToken(token, config.jwt.secret, config.jwt.issuer, config.jwt.audience);
+    if (!payload || payload.tokenType !== 'access') {
       throw new AppError(ErrorCode.Unauthorized, 'Invalid or expired token');
     }
+
+    request.user = payload;
+
+    return true;
   }
 }
